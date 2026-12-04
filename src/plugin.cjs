@@ -319,12 +319,12 @@ class ValidatorSettings extends PluginSettingTab {
     new Setting(el).setName('Tags and status').setHeading();
     list('controlledTags', 'Controlled tags', 'One nested tag per line. Each listed tag puts its namespace under control: other tags in that namespace are reported. Example: type/project controls type/*.', 'type/project');
     text('exclusiveTagPrefix', 'Exclusive tag prefix', 'Notes may carry at most one tag starting with this prefix. Leave blank to skip.', 'type/');
-    list('statusTags', 'Tags requiring a status', 'One tag per line. Notes with these tags must have a valid status property, which is never removed.', 'type/project');
-    text('statusProperty', 'Status property', 'Property checked on notes with a status tag.', 'status');
+    list('statusTags', 'Notes requiring a status', 'One tag, or "property: value", per line. Matching notes must have a valid status property, which is never removed.', 'type: project');
+    text('statusProperty', 'Status property', 'Property checked on notes requiring a status.', 'status');
     list('statuses', 'Allowed statuses', 'One value per line. Leave empty to skip the status check.', 'active');
 
     new Setting(el).setName('Sections').setHeading();
-    area('requiredSections', 'Required sections', 'One "tag | heading | embed" per line. Notes with the tag need the embed under that level-two heading.', 'type/project | Tasks | Tasks.base', core.parseSections, core.formatSetting.sections);
+    area('requiredSections', 'Required sections', 'One "selector | heading | embed" per line, where the selector is a tag or "property: value". Matching notes need the embed under that level-two heading.', 'type: project | Tasks | Tasks.base', core.parseSections, core.formatSetting.sections);
     toggle('checkBases', 'Check Base template exclusions', 'Report Base views that do not exclude the template folders.');
 
     el.createEl('p', { cls: 'setting-item-description', text: 'The last undo record is stored locally in this plugin’s data.json. It contains original note contents; do not share that file.' });

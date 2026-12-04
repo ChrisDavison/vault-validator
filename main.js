@@ -123,6 +123,13 @@ function parseSections(value) {
   return lines(value).map(line => line.split('|').map(s => s.trim())).filter(parts => parts.length === 3 && parts.every(Boolean))
     .map(([tag, heading, embed]) => ({ tag, heading, embed: embed.replace(/^!?\[\[|\]\]$/g, '') }));
 }
+// A note selector is a tag, or "property: value" to match a property value or list item. Tags cannot contain colons.
+function matchesSelector(selector, fm, tags) {
+  const pair = splitOnce(selector, ':');
+  if (!pair || !pair[0]) return tags.includes(selector);
+  const value = fm[pair[0]];
+  return (Array.isArray(value) ? value : [value]).some(v => v != null && String(v) === pair[1]);
+}
 const formatSetting = {
   list: list => (list || []).join('\n'),
   propertyTypes: map => Object.entries(map || {}).map(([k, v]) => `${k}: ${v}`).join('\n'),
@@ -155,7 +162,7 @@ function auditMarkdown({ path, text, parseYaml, types = {}, settings: given = DE
   const fm = doc.fm;
   const tags = Array.isArray(fm.tags) ? fm.tags.filter(v => typeof v === 'string') : typeof fm.tags === 'string' ? [fm.tags] : [];
   const statusKey = settings.statusProperty || 'status';
-  const operational = tags.some(t => settings.statusTags.includes(t));
+  const operational = settings.statusTags.some(s => matchesSelector(s, fm, tags));
   const schema = { ...COMMON_TYPES, ...settings.propertyTypes, ...types };
   const normalizedTypes = Object.fromEntries(Object.entries(schema).map(([k, v]) => [k.toLowerCase(), v]));
   for (const [key, value] of Object.entries(fm)) {
@@ -236,7 +243,7 @@ function auditMarkdown({ path, text, parseYaml, types = {}, settings: given = DE
     }
     const withoutCode = doc.body.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '');
     for (const { tag, heading, embed } of settings.requiredSections) {
-      if (!tags.includes(tag)) continue;
+      if (!matchesSelector(tag, fm, tags)) continue;
       const section = new RegExp('^## ' + escapeRegex(heading) + '[ \\t]*\\r?\\n([\\s\\S]*?)(?=^#{1,2} |$(?![\\s\\S]))', 'm').exec(withoutCode);
       if (!section || !section[1].includes(`![[${embed}]]`)) add('missing-embed', `Expected ![[${embed}]] under ## ${heading}.`);
     }
@@ -330,7 +337,7 @@ async function execute(entries, process, direction = 'apply') {
   return result;
 }
 
-module.exports = { parseAllowedOrphanLinks, parseList, parsePropertyTypes, parseAllowedValues, parseConflicts, parseSections, formatSetting, unresolvedPropertyLinks, DEFAULTS, COMMON_TYPES, PROPERTY_TYPES, within, isTemplate, isEmpty, validDate, parseDocument, patchProperty, auditMarkdown, excludesFolder, auditBase, embeddedBases, planFixes, execute };
+module.exports = { parseAllowedOrphanLinks, parseList, parsePropertyTypes, parseAllowedValues, parseConflicts, parseSections, matchesSelector, formatSetting, unresolvedPropertyLinks, DEFAULTS, COMMON_TYPES, PROPERTY_TYPES, within, isTemplate, isEmpty, validDate, parseDocument, patchProperty, auditMarkdown, excludesFolder, auditBase, embeddedBases, planFixes, execute };
 
 return module.exports;
 })();
@@ -655,12 +662,12 @@ class ValidatorSettings extends PluginSettingTab {
     new Setting(el).setName('Tags and status').setHeading();
     list('controlledTags', 'Controlled tags', 'One nested tag per line. Each listed tag puts its namespace under control: other tags in that namespace are reported. Example: type/project controls type/*.', 'type/project');
     text('exclusiveTagPrefix', 'Exclusive tag prefix', 'Notes may carry at most one tag starting with this prefix. Leave blank to skip.', 'type/');
-    list('statusTags', 'Tags requiring a status', 'One tag per line. Notes with these tags must have a valid status property, which is never removed.', 'type/project');
-    text('statusProperty', 'Status property', 'Property checked on notes with a status tag.', 'status');
+    list('statusTags', 'Notes requiring a status', 'One tag, or "property: value", per line. Matching notes must have a valid status property, which is never removed.', 'type: project');
+    text('statusProperty', 'Status property', 'Property checked on notes requiring a status.', 'status');
     list('statuses', 'Allowed statuses', 'One value per line. Leave empty to skip the status check.', 'active');
 
     new Setting(el).setName('Sections').setHeading();
-    area('requiredSections', 'Required sections', 'One "tag | heading | embed" per line. Notes with the tag need the embed under that level-two heading.', 'type/project | Tasks | Tasks.base', core.parseSections, core.formatSetting.sections);
+    area('requiredSections', 'Required sections', 'One "selector | heading | embed" per line, where the selector is a tag or "property: value". Matching notes need the embed under that level-two heading.', 'type: project | Tasks | Tasks.base', core.parseSections, core.formatSetting.sections);
     toggle('checkBases', 'Check Base template exclusions', 'Report Base views that do not exclude the template folders.');
 
     el.createEl('p', { cls: 'setting-item-description', text: 'The last undo record is stored locally in this plugin’s data.json. It contains original note contents; do not share that file.' });

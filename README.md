@@ -33,13 +33,13 @@ Always-on review checks:
 Convention checks, each skipped until configured:
 
 - Protected properties that are present but empty.
-- Allowed statuses for notes carrying particular tags.
+- Allowed statuses for notes carrying particular tags or property values.
 - Allowed values for specific properties.
 - Groups of properties that should not be used together.
 - Properties not allowed in daily notes.
 - Properties that must hold one unaliased wikilink, or only unaliased wikilinks.
 - Controlled tag namespaces and an exclusive tag prefix (at most one such tag per note).
-- Required level-two sections containing a specific embed, for notes with a given tag.
+- Required level-two sections containing a specific embed, for notes with a given tag or property value.
 - Base views with no recognised exclusion of your template folders, including Base code blocks inside callouts. Common simple filters are recognised, not arbitrary Bases logic, so complex filters can give informational false positives.
 
 ## Settings
@@ -62,10 +62,10 @@ Convention checks, each skipped until configured:
 | Link-list properties | none | Each may hold only unaliased wikilinks, for example `categories`. |
 | Controlled tags | none | Listing `type/project` puts the `type/` namespace under control; other `type/*` tags are reported. |
 | Exclusive tag prefix | none | At most one tag with this prefix per note, for example `type/`. |
-| Tags requiring a status | none | Notes with these tags need a valid status, which is never removed. |
+| Notes requiring a status | none | Tags, or `property: value` selectors such as `type: project`. Matching notes need a valid status, which is never removed. |
 | Status property | `status` | Property checked for those notes. |
 | Allowed statuses | none | The status check is skipped while this is empty. |
-| Required sections | none | `tag \| heading \| embed` lines, for example `type/project \| Tasks \| Tasks.base`. |
+| Required sections | none | `selector \| heading \| embed` lines, where the selector is a tag or `property: value`, for example `type: project \| Tasks \| Tasks.base`. |
 | Check Base template exclusions | on | Needs at least one template folder. |
 
 Blank values of properties that are not listed as optional are kept. `false` and `0` are not treated as empty.

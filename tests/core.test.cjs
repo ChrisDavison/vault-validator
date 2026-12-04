@@ -219,3 +219,14 @@ test('allowed targets suppress only unresolved-link findings with exact target m
   ]);
   assert.ok(findings.some(f => f.code === 'property-type'));
 });
+test('property selectors require a status and sections like tags do', () => {
+  const settings = { ...conventions, statusTags: ['type: project', 'type/effort'], requiredSections: [{ tag: 'type: MoC', heading: 'Children', embed: 'Children.base' }] };
+  assert.ok(audit(note('type: project'), { settings }).some(f => f.code === 'status'));
+  assert.ok(audit(note('tags: [type/effort]'), { settings }).some(f => f.code === 'status'));
+  assert.ok(!audit(note('type: meeting'), { settings }).some(f => f.code === 'status'));
+  assert.ok(audit(note('type: MoC'), { settings }).some(f => f.code === 'missing-embed'));
+  assert.deepEqual(audit(note('type: MoC', '## Children\n\n![[Children.base]]\n'), { settings }), []);
+  assert.ok(c.matchesSelector('kind: b', { kind: ['a', 'b'] }, []));
+  assert.ok(!c.matchesSelector('kind: b', {}, ['kind: b']));
+  assert.deepEqual(c.parseSections('type: MoC | Children | ![[Children.base]]'), [{ tag: 'type: MoC', heading: 'Children', embed: 'Children.base' }]);
+});
